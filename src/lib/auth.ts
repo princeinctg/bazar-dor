@@ -12,22 +12,17 @@ try {
   // Bypass DNS in Restricted Environments
 }
 
-// Active and verified MongoDB Atlas URI
-const MONGODB_VERIFIED_URI =
-  "mongodb+srv://princeling:rAnfWLiN4N31bEAR@cluster0.x00eiws.mongodb.net/bazardor?retryWrites=true&w=majority&appName=Cluster0";
+// MongoDB URI must come from environment variables only (never hardcode credentials).
 
 function getMongoUri() {
-  const envUri = process.env.MONGODB_URI;
-  if (
-    envUri &&
-    envUri.trim().length > 0 &&
-    !envUri.includes("mIziHrbdGW6Rotma") &&
-    !envUri.includes("<db_password>") &&
-    !envUri.includes("<password>")
-  ) {
+  const envUri = process.env.MONGODB_URI?.trim();
+  if (envUri && !envUri.includes("<db_password>") && !envUri.includes("<password>")) {
     return envUri;
   }
-  return MONGODB_VERIFIED_URI;
+  if (process.env.NODE_ENV === "production") {
+    console.error("MONGODB_URI is not set — auth database will not work until it is configured in Vercel env.");
+  }
+  return "mongodb://127.0.0.1:27017/bazardor";
 }
 
 let client: MongoClient | null = null;
@@ -61,7 +56,7 @@ export const auth = betterAuth({
   database: mongodbAdapter(getMongoDatabase(), {
     client: getMongoClient(),
   }),
-  secret: process.env.BETTER_AUTH_SECRET || "bazar-dor-super-secret-key-32-chars-long-12345",
+  secret: process.env.BETTER_AUTH_SECRET,
   baseURL: getBaseURL(),
   trustedOrigins: [
     "http://localhost:3000",
